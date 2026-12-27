@@ -20,4 +20,5 @@ jobs:
       - run: moon test --target wasm
       - run: moon test --target native
       - run: npm run build
+      - run: npm run bundle-demo
       - run: npm test

@@ -1,0 +1,7 @@
+{
+  "selected": ["Lecture 1.pdf", "Lecture 2.pdf"],
+  "rules": [
+    {"mode":"replace","value":" ","replacement":"_"},
+    {"mode":"prefix","value":"review_","replacement":""}
+  ]
+}

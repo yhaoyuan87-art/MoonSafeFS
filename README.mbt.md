@@ -34,6 +34,18 @@ node bin/moonsafefs.mjs undo ./test-folder --yes
 
 Review the preview before applying; make backups of valuable files. The tool deliberately does not recursively process directories, delete content, or follow symlink sources. It refuses an occupied destination rather than overwriting it. Do not run against a directory another process is modifying.
 
+### Composable rules / 组合规则
+
+The JSON fixture `examples/review-prefix.json` selects two filenames, replaces spaces in their stems and adds a prefix. Try:
+
+```bash
+node bin/moonsafefs.mjs rules ./test-folder examples/review-prefix.json
+node bin/moonsafefs.mjs apply-rules ./test-folder examples/review-prefix.json --yes
+node bin/moonsafefs.mjs status ./test-folder
+```
+
+The rule operations are prefix, suffix, replace, lowercase and uppercase; filename extensions are preserved. The `status` command reports the journal and independently audited file identities without modifying anything. Use `npm run bundle-demo` after building to generate an offline HTML preview.
+
 ## How it works
 
 1. Validate input inventory, portable filename restrictions, exact source spelling, duplicate source/target keys and occupied destinations.
@@ -51,7 +63,7 @@ Planning uses maps and is expected linear in inventory and rename count, apart f
 - `bin/`: local filesystem adapter and CLI.
 - `demo/`: safe browser-only preview.
 - `tests/`: host integration tests in disposable fixtures.
-- `docs/PROJECT_PROPOSAL.md`: project rationale and acceptance scope.
+- `docs/ENGINEERING_NOTES.md`: engineering invariants and reproduction notes.
 
 ## Recovery and limitations
 
