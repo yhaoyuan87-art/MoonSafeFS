@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { plan_json } from '../_build/js/release/build/js/js.js';
+import { plan_json, rules_json } from '../_build/js/release/build/js/js.js';
 
 const JOURNAL = '.moonsafefs-journal.json';
 const LOCK = '.moonsafefs-lock';
@@ -45,6 +45,17 @@ export function preview(root, renames) {
   const request={inventory,renames};
   const plan=JSON.parse(plan_json(JSON.stringify(request)));
   return { request, plan };
+}
+export function previewRules(root, spec) {
+  root=safeRoot(root);
+  if(!spec || !Array.isArray(spec.selected) || !Array.isArray(spec.rules)) throw Error('Expected selected filenames and rules');
+  const inventory=fs.readdirSync(root).filter(n=>n!==LOCK && n!==JOURNAL && n!==TMP);
+  return JSON.parse(rules_json(JSON.stringify({inventory,selected:spec.selected,rules:spec.rules})));
+}
+export function applyRules(root, spec) {
+  const result=previewRules(root,spec);
+  if(!result.plan.valid)throw Error(JSON.stringify(result.plan.diagnostics));
+  return apply(root,result.renames);
 }
 function syncDir(root) { try{ const fd=fs.openSync(root,'r'); try{fs.fsyncSync(fd)}finally{fs.closeSync(fd)} }catch(e){ if(!['EINVAL','ENOTSUP','EPERM','EISDIR','EBADF','EACCES'].includes(e.code))throw e } }
 function persist(root,journal) {
