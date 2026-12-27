@@ -168,3 +168,13 @@ test "json round-trip and duplicate keys" {
     ),
   )
 }
+
+///|
+test "UTF-8 component budget and hidden directional controls" {
+  let long_name = String::from_iter(Array::make(81, '中').iter())
+  assert_eq(@core.validate_name(long_name), Some("name_too_long"))
+  let valid_name = String::from_iter(Array::make(79, '中').iter())
+  assert_eq(@core.validate_name(valid_name), None)
+  assert_eq(@core.validate_name("invoice\u202epdf"), Some("invalid_char"))
+  assert_eq(@core.validate_name("CON .txt"), Some("reserved_device"))
+}

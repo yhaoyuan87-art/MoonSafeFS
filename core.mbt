@@ -53,15 +53,31 @@ pub fn validate_name(name : String) -> String? {
   if name == "" || name == "." || name == ".." {
     return Some("empty_or_dot")
   }
-  if name.length() > 240 {
+  // Common Linux filesystems limit a single component by UTF-8 bytes.
+  let mut bytes = 0
+  for c in name {
+    let n = c.to_int()
+    bytes += if n < 0x80 {
+      1
+    } else if n < 0x800 {
+      2
+    } else if n < 0x10000 {
+      3
+    } else {
+      4
+    }
+  }
+  if name.length() > 240 || bytes > 240 {
     return Some("name_too_long")
   }
   if name.has_suffix(".") || name.has_suffix(" ") {
     return Some("invalid_suffix")
   }
   for c in name {
-    if c < ' ' ||
-      c == '\u007f' ||
+    if c.is_control() ||
+      c == '\u202d' ||
+      c == '\u202e' ||
+      (c.to_int() >= 0x2066 && c.to_int() <= 0x2069) ||
       c == '/' ||
       c == '\\' ||
       c == ':' ||
@@ -79,7 +95,7 @@ pub fn validate_name(name : String) -> String? {
     return Some("reserved_internal")
   }
   let base = match lower.split_once(".") {
-    Some((head, _)) => head.to_owned()
+    Some((head, _)) => head.trim_end(chars=" ").to_owned()
     None => lower
   }
   if [
