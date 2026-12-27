@@ -3,7 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import { plan_json, rules_json } from '../_build/js/release/build/js/js.js';
+import { plan_json, rules_json, audit_json } from '../_build/js/release/build/js/js.js';
 
 const JOURNAL = '.moonsafefs-journal.json';
 const LOCK = '.moonsafefs-lock';
@@ -129,6 +129,23 @@ function loadJournal(root){
   if(JSON.stringify(steps)!==JSON.stringify(j.steps)||j.completed<0||j.completed>steps.length)throw Error('Journal steps do not match valid plan');
   return j;
 }
+// Preflight the entire verified prefix before reversing any completed step.
+// An unrelated modified moving file must block rollback before other files move.
+function preflightUndo(root,j) {
+  const audit=JSON.parse(audit_json(JSON.stringify({request:j.request,candidate:j.plan,completed:j.completed})));
+  if(!audit.ok)throw Error('Journal prefix audit failed: '+audit.diagnostic);
+  for(const item of audit.identities){
+    if(!Object.hasOwn(j.ids,item.original))continue;
+    if(!matches(resolve(root,item.name),j.ids[item.original]))throw Error('Rollback preflight identity mismatch: '+item.name);
+  }
+}
+export function status(root) {
+  root=safeRoot(root);
+  if(!exists(resolve(root,JOURNAL)))return {status:'no_journal',locked:exists(resolve(root,LOCK))};
+  const j=loadJournal(root);
+  const audit=JSON.parse(audit_json(JSON.stringify({request:j.request,candidate:j.plan,completed:j.completed})));
+  return {status:j.status,completed:j.completed,total:j.steps.length,pending:j.pending,locked:exists(resolve(root,LOCK)),audit};
+}
 // Resolve a single write-ahead intent. In the two-name state, rollback the
 // incomplete move by removing only the verified extra hard link.
 function reconcile(root,j){
@@ -154,6 +171,7 @@ export function undo(root){
     if(exists(resolve(root,TMP)))throw Error('Interrupted journal write; inspect temp journal before continuing');
     const j=loadJournal(root);
     reconcile(root,j);
+    preflightUndo(root,j);
     while(j.completed>0){
       const i=j.completed-1,s=j.steps[i];
       j.pending={direction:'reverse',index:i};persist(root,j);
