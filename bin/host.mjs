@@ -74,13 +74,15 @@ function withLock(root,fn){
 // Move within one directory via exclusive hard link. Unlike rename(), link()
 // fails if the destination already exists. The intermediate two-name state is
 // recoverable. Never unlink until the new name is verified as the same file.
-function move(root,from,to,id) {
+function move(root,from,to,id,faultPoint=null) {
   const a=resolve(root,from),b=resolve(root,to);
   if(!matches(a,id) || exists(b)) throw Error('Precondition failed: '+from+' -> '+to);
   fs.linkSync(a,b);
+  if(faultPoint==='after_link')throw Error('Injected interruption after exclusive link');
   if(!matches(a,id,true)||!matches(b,id,true)) throw Error('Identity changed after link; inspect before recovery');
   fs.unlinkSync(a);
   syncDir(root);
+  if(faultPoint==='after_unlink')throw Error('Injected interruption after unlink');
   if(!matches(b,id)) throw Error('Destination identity not verified');
 }
 function bindSteps(request,plan,ids) {
@@ -92,7 +94,7 @@ function bindSteps(request,plan,ids) {
     return {...step,id};
   });
 }
-export function apply(root,renames,{faultAfterLink=false}={}) {
+export function apply(root,renames,{faultAfterLink=false,faultAt=null}={}) {
   root=safeRoot(root);
   return withLock(root,()=>{
     if(exists(resolve(root,JOURNAL))||exists(resolve(root,TMP)))throw Error('Existing journal; undo or archive it before another batch');
@@ -106,13 +108,9 @@ export function apply(root,renames,{faultAfterLink=false}={}) {
       const step=steps[i];
       journal.pending={direction:'forward',index:i};
       persist(root,journal);
-      // Fault injection enters the intermediate state only in tests.
-      if(faultAfterLink && i===0){
-        const a=resolve(root,step.from),b=resolve(root,step.to);
-        if(!matches(a,step.id)||exists(b))throw Error('Precondition failed');
-        fs.linkSync(a,b);throw Error('Injected interruption after exclusive link');
-      }
-      move(root,step.from,step.to,step.id);
+      // Fault injection is accessible only through the host test API, not the CLI.
+      const point=faultAt?.index===i?faultAt.point:(faultAfterLink&&i===0?'after_link':null);
+      move(root,step.from,step.to,step.id,point);
       journal.completed=i+1;journal.pending=null;persist(root,journal);
     }
     journal.status='committed';persist(root,journal);return journal;
@@ -165,7 +163,7 @@ function reconcile(root,j){
   }
   j.pending=null;persist(root,j);
 }
-export function undo(root){
+export function undo(root,{faultAt=null}={}){
   root=safeRoot(root);
   return withLock(root,()=>{
     if(exists(resolve(root,TMP)))throw Error('Interrupted journal write; inspect temp journal before continuing');
@@ -175,7 +173,7 @@ export function undo(root){
     while(j.completed>0){
       const i=j.completed-1,s=j.steps[i];
       j.pending={direction:'reverse',index:i};persist(root,j);
-      move(root,s.to,s.from,s.id);
+      move(root,s.to,s.from,s.id,faultAt?.index===i?faultAt.point:null);
       j.completed=i;j.pending=null;persist(root,j);
     }
     j.status='rolled_back';persist(root,j);return j;
