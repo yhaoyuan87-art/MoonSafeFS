@@ -1,0 +1,64 @@
+# MoonSafeFS
+
+**Offline, preview-first batch filename transactions, with a MoonBit planning core.**
+
+MoonSafeFS turns requested renames into a deterministic schedule, validates portable basenames and conflicts, and can derive a reverse schedule for any verified completed prefix. The JavaScript runtime is a thin filesystem adapter: no target is overwritten, the file identity is checked, and a write-ahead journal records each operation. The preview works entirely in the browser with the same MoonBit engine and does not read your disk.
+
+## Quick start / 快速开始
+
+Install the [official MoonBit toolchain](https://docs.moonbitlang.com/en/latest/tutorial/tour.html) and Node.js 20+.
+
+```bash
+moon check --target js --deny-warn
+moon test --target js
+moon test --target wasm
+npm run build
+npm test
+npm run demo
+```
+
+Open the local preview at http://127.0.0.1:8791. Select a swap, cycle, conflict or case-only rename; edit your test inputs, then step through the plan. It is a simulation, not a filesystem operation.
+
+### Command-line workflow
+
+Create a **disposable test folder** containing `a.txt` and `b.txt`. Make a JSON file outside it:
+```json
+[{"from":"a.txt","to":"b.txt"},{"from":"b.txt","to":"a.txt"}]
+```
+
+```bash
+node bin/moonsafefs.mjs plan ./test-folder renames.json
+node bin/moonsafefs.mjs apply ./test-folder renames.json --yes
+node bin/moonsafefs.mjs undo ./test-folder --yes
+```
+
+Review the preview before applying; make backups of valuable files. The tool deliberately does not recursively process directories, delete content, or follow symlink sources. It refuses an occupied destination rather than overwriting it. Do not run against a directory another process is modifying.
+
+## How it works
+
+1. Validate input inventory, portable filename restrictions, exact source spelling, duplicate source/target keys and occupied destinations.
+2. Stage every moving file to a unique vacant reserved name. Because all original source names become vacant, even cycles such as `A→B→C→A` and case-only renames can be committed safely.
+3. Commit stage names to validated targets. For a completed prefix of length k, undo by inverting steps in reverse order.
+4. Filesystem adapter records a SHA-256 and device/inode/size fingerprint per source. Each exclusive hard-link operation refuses an existing destination, verifies identity, and removes only the previous name after verifying the new one. Write-ahead intent and completed index support recovery between the link and unlink.
+
+Planning uses maps and is expected linear in inventory and rename count, apart from name handling and temporary candidate collisions. Actual implementation cost is not a benchmark claim. The planner runs without filesystem access.
+
+## Module structure
+
+- `core.mbt`: MoonBit planning, validation, rollback, model and JSON interface.
+- `core_test.mbt`: unit tests and exhaustive small-cycle prefix rollback tests.
+- `js/`: MoonBit JavaScript export.
+- `bin/`: local filesystem adapter and CLI.
+- `demo/`: safe browser-only preview.
+- `tests/`: host integration tests in disposable fixtures.
+- `docs/PROJECT_PROPOSAL.md`: project rationale and acceptance scope.
+
+## Recovery and limitations
+
+The advisory lock and journal live in the selected directory as `.moonsafefs-lock` and `.moonsafefs-journal.json`. A pending move can have two links to the same file after interruption; `undo` validates and removes only the extra link before reversing the completed prefix. An interrupted process may leave the advisory lock or temporary journal; inspect these, ensure the original process is no longer running, and retain backups before manually clearing a stale lock. Never delete unresolved recovery metadata. The tool refuses ambiguous interrupted states and does not override altered files. A completed rollback retains the journal; after reviewing it, archive the journal before running another batch.
+
+This is a scoped initial implementation: one directory on a filesystem that supports regular-file hard links, no overwrite, no directory moves, no preexisting hard links in requested sources, no symlink sources, no network filesystem guarantees, and no safety guarantee against adversarial concurrent modification. Case folding is deliberately conservative; filesystem-specific Unicode normalization can differ and may trigger an operation refusal. The supported runtime requires Node.js; the core is reusable on MoonBit targets. Use test folders for first runs.
+
+## License and AI transparency
+
+License: Apache-2.0. The MoonBit toolchain template included this license; the project code is new and uses only standard libraries. AI assistance was used to design, implement, test and document this initial project. The human maintainer must review and understand the code and operating boundaries before public submission.

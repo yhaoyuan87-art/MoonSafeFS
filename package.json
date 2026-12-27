@@ -1,0 +1,7 @@
+{
+  "name": "moonsafefs",
+  "private": true,
+  "type": "module",
+  "scripts": { "build": "moon build --target js --release", "test": "node --test tests/host.test.mjs", "demo": "node demo/preview-server.mjs" },
+  "engines": { "node": ">=20" }
+}

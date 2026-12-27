@@ -1,0 +1,5 @@
+import {
+  "moonsafefs/core",
+}
+
+pkgtype(kind: "executable")
