@@ -18,14 +18,14 @@ test "large cycles and fixed-seed randomized permutations" {
         order[i] = order[j]
         order[j] = t
       }
-      let ops : Array[@core.Rename] = []
+      let ops : Array[@moonsafefs.Rename] = []
       for i in 0..<n {
         ops.push({ from: names[i], to: order[i], })
       }
-      let req : @core.Request = { inventory: names, renames: ops, }
-      let p = @core.plan(req)
+      let req : @moonsafefs.Request = { inventory: names, renames: ops, }
+      let p = @moonsafefs.plan(req)
       assert_true(p.valid)
-      let result = @core.audit_prefix(req, p, p.steps.length())
+      let result = @moonsafefs.audit_prefix(req, p, p.steps.length())
       assert_true(result.ok)
       for op in ops {
         assert_true(
@@ -33,12 +33,12 @@ test "large cycles and fixed-seed randomized permutations" {
         )
       }
       for k in [0, p.steps.length() / 2, p.steps.length()] {
-        let intermediate = @core.simulate(names, p.steps[:k].to_owned()).unwrap()
-        let recovered = @core.simulate(
+        let intermediate = @moonsafefs.simulate(names, p.steps[:k].to_owned()).unwrap()
+        let recovered = @moonsafefs.simulate(
           intermediate,
-          @core.rollback_prefix(p, k).unwrap(),
+          @moonsafefs.rollback_prefix(p, k).unwrap(),
         ).unwrap()
-        let baseline = @core.simulate(names, []).unwrap()
+        let baseline = @moonsafefs.simulate(names, []).unwrap()
         assert_eq(recovered, baseline)
       }
     }
@@ -51,13 +51,13 @@ test "one thousand files, long cycle and vacant stage names" {
   for i in 0..<1000 {
     names.push("item_\{i}.png")
   }
-  let ops : Array[@core.Rename] = []
+  let ops : Array[@moonsafefs.Rename] = []
   for i in 0..<1000 {
     ops.push({ from: names[i], to: names[(i + 1) % 1000], })
   }
-  let req : @core.Request = { inventory: names, renames: ops, }
-  let p = @core.plan(req)
+  let req : @moonsafefs.Request = { inventory: names, renames: ops, }
+  let p = @moonsafefs.plan(req)
   assert_true(p.valid)
   assert_eq(p.steps.length(), 2000)
-  assert_true(@core.audit_prefix(req, p, 2000).ok)
+  assert_true(@moonsafefs.audit_prefix(req, p, 2000).ok)
 }

@@ -6,7 +6,7 @@ MoonSafeFS turns requested renames into a deterministic schedule, validates port
 
 ## Quick start / 快速开始
 
-Install the [official MoonBit toolchain](https://docs.moonbitlang.com/en/latest/tutorial/tour.html) and Node.js 20+.
+Install the [official MoonBit toolchain](https://docs.moonbitlang.com/en/latest/tutorial/tour.html) (moonc **1.0.0-rc3 or newer**) and Node.js 20+. Verify the compiler with `moonc -v` / `node scripts/check-toolchain.mjs`.
 
 ```bash
 moon check --target js --deny-warn
@@ -45,6 +45,22 @@ node bin/moonsafefs.mjs status ./test-folder
 ```
 
 The rule operations are prefix, suffix, replace, lowercase and uppercase; filename extensions are preserved. The `status` command reports the journal and independently audited file identities without modifying anything. Use `npm run bundle-demo` after building to generate an offline HTML preview.
+
+## MoonBit library / MoonBit 纯核心使用方式
+
+The [Mooncakes registry module](https://mooncakes.io/docs/yhaoyuan87-art/moonsafefs) is `yhaoyuan87-art/moonsafefs`. Version 0.2.0 is publicly published; install it in another MoonBit project with:
+
+```bash
+moon add yhaoyuan87-art/moonsafefs@0.2.0
+```
+
+Import `yhaoyuan87-art/moonsafefs` as `@safefs` in your package's `moon.pkg` and call the typed `plan` API. This performs planning only; it never touches a filesystem. See [the independent consumer example](docs/CONSUMER.md).
+
+Run the native CLI sample built into this project with `moon run cmd/main --target native`. It prints a deterministic swap plan. The Node CLI provides actual journaled execution using the compiled MoonBit engine.
+
+## 中文概览
+
+MoonSafeFS 是面向单个目录的批量文件重命名安全事务工具：先生成计划并检查冲突，再经显式确认执行；利用日志、身份校验和逆序操作进行回滚。浏览器演示只模拟操作，不读取磁盘；真正的执行由 Node.js 命令行适配器完成。核心算法与验证逻辑用 MoonBit 实现，支持 JS、Wasm 和 Native 目标。
 
 ## How it works
 
