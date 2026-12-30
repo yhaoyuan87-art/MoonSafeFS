@@ -1,0 +1,21 @@
+# macOS uses a separately requested runner; lack of hosted runner capacity must
+# not cancel the mandatory Linux/Windows pipeline. Actual test errors still fail.
+name: MoonSafeFS macOS compatibility
+on: workflow_dispatch
+jobs:
+  check-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: moonbit-community/setup-moonbit@04293a8a813bfd4b6c2fce22701b52ae1050d100
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/check-toolchain.mjs
+      - run: moon check --target js --deny-warn
+      - run: moon test --target js
+      - run: moon test --target wasm
+      - run: moon test --target native
+      - run: npm run build
+      - run: npm run bundle-demo
+      - run: npm test

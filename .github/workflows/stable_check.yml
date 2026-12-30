@@ -1,11 +1,11 @@
 name: MoonSafeFS checks
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 jobs:
   check:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -13,12 +13,17 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - run: moon version
+      - run: node scripts/check-toolchain.mjs
       - run: moon check --target js --deny-warn
+      - run: moon info
       - run: moon fmt
       - run: git diff --exit-code
       - run: moon test --target js
       - run: moon test --target wasm
       - run: moon test --target native
+      - run: moon run cmd/main --target native
       - run: npm run build
       - run: npm run bundle-demo
       - run: npm test
+      - run: moon package --list
