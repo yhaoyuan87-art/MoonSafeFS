@@ -1,6 +1,6 @@
 ///|
 test "apply ordered rules to filename stem" {
-  let result = @core.transform({
+  let result = @moonsafefs.transform({
     inventory: ["Lecture 1.PDF", "notes.txt", ".env"],
     selected: ["Lecture 1.PDF", ".env"],
     rules: [
@@ -18,7 +18,7 @@ test "apply ordered rules to filename stem" {
 
 ///|
 test "rules reject resulting collisions" {
-  let r = @core.transform({
+  let r = @moonsafefs.transform({
     inventory: ["A.txt", "a_.txt"],
     selected: ["A.txt", "a_.txt"],
     rules: [
@@ -33,17 +33,21 @@ test "rules reject resulting collisions" {
 ///|
 test "rule validation and unknown selector" {
   assert_false(
-    @core.transform({
+    @moonsafefs.transform({
       inventory: ["a"],
       selected: ["a"],
       rules: [{ mode: "replace", value: "", replacement: "b", }],
     }).plan.valid,
   )
   assert_false(
-    @core.transform({ inventory: ["a"], selected: ["missing"], rules: [], }).plan.valid,
+    @moonsafefs.transform({
+      inventory: ["a"],
+      selected: ["missing"],
+      rules: [],
+    }).plan.valid,
   )
   assert_false(
-    @core.transform({
+    @moonsafefs.transform({
       inventory: ["a"],
       selected: ["a"],
       rules: [{ mode: "undefined", value: "", replacement: "", }],
@@ -53,7 +57,7 @@ test "rule validation and unknown selector" {
 
 ///|
 test "compound extension and JSON boundary" {
-  assert_eq(@core.split_extension("stack.tar.gz"), ("stack.tar", ".gz"))
-  assert_eq(@core.split_extension(".gitignore"), (".gitignore", ""))
-  assert_true(@core.rules_json("[]").contains("invalid_rule_request"))
+  assert_eq(@moonsafefs.split_extension("stack.tar.gz"), ("stack.tar", ".gz"))
+  assert_eq(@moonsafefs.split_extension(".gitignore"), (".gitignore", ""))
+  assert_true(@moonsafefs.rules_json("[]").contains("invalid_rule_request"))
 }

@@ -1,0 +1,103 @@
+// Generated file, DON'T EDIT IT
+package "yhaoyuan87-art/moonsafefs"
+
+import {
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn audit_json(String) -> String
+
+pub fn audit_prefix(Request, Plan, Int32) -> AuditResult
+
+pub fn key(String) -> String
+
+pub fn plan(Request) -> Plan
+
+pub fn plan_json(String) -> String
+
+pub fn rollback_prefix(Plan, Int32) -> Array[Step]?
+
+pub fn rules_json(String) -> String
+
+pub fn simulate(Array[String], Array[Step]) -> Array[String]?
+
+pub fn split_extension(String) -> (String, String)
+
+pub fn transform(RuleRequest) -> RuleResult
+
+pub fn validate_name(String) -> String?
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct AuditResult {
+  ok : Bool
+  completed : Int32
+  identities : Array[Identity]
+  diagnostic : String
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Diagnostic {
+  code : String
+  name : String
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Identity {
+  name : String
+  original : String
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct NameRule {
+  mode : String
+  value : String
+  replacement : String
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Plan {
+  valid : Bool
+  steps : Array[Step]
+  diagnostics : Array[Diagnostic]
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Rename {
+  from : String
+  to : String
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Request {
+  inventory : Array[String]
+  renames : Array[Rename]
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct RuleRequest {
+  inventory : Array[String]
+  selected : Array[String]
+  rules : Array[NameRule]
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct RuleResult {
+  renames : Array[Rename]
+  plan : Plan
+}
+
+#derive(Eq, @debug.Debug, @json.FromJson, @json.ToJson)
+pub(all) struct Step {
+  phase : String
+  from : String
+  to : String
+}
+
+// Type aliases
+
+// Traits
