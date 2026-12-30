@@ -1,5 +1,5 @@
 import {
-  "moonsafefs/core",
+  "yhaoyuan87-art/moonsafefs" @core,
 }
 
 pkgtype(kind: "foreign_library")
